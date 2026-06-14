@@ -1,44 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false
-  }
-});
+import { apiErrorResponse } from '@/lib/api-error';
+import { getSupabaseAdmin } from '@/lib/supabase-admin';
 
 // GET /api/episodes/[id] - Get episode by ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { data, error } = await supabaseAdmin
+    const { id } = await params;
+    const { data, error } = await getSupabaseAdmin()
       .from('episodes')
       .select('*')
-      .eq('id', params.id)
+      .eq('id', id)
       .single();
     
     if (error) throw error;
     
     return NextResponse.json(data);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 
 // PUT /api/episodes/[id] - Update episode
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const body = await request.json();
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('episodes')
       .update({
         title: body.title,
@@ -51,34 +44,35 @@ export async function PUT(
         parts: body.parts,
         chapters: body.chapters,
       })
-      .eq('id', params.id)
+      .eq('id', id)
       .select()
       .single();
     
     if (error) throw error;
     
     return NextResponse.json(data);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 
 // DELETE /api/episodes/[id] - Delete episode
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { error } = await supabaseAdmin
+    const { id } = await params;
+    const { error } = await getSupabaseAdmin()
       .from('episodes')
       .delete()
-      .eq('id', params.id);
+      .eq('id', id);
     
     if (error) throw error;
     
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 

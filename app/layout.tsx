@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Providers } from "../lib/providers";
 
 export const metadata: Metadata = {
-  title: "Church Admin Dashboard",
-  description: "Administration tool for the church mobile app",
+  title: "Solution Pastures Admin",
+  description: "Premium church management software",
 };
 
 export default function RootLayout({
@@ -12,9 +13,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="antialiased">
-        {children}
+    <html lang="en" className="bg-background">
+      <body className="font-sans antialiased">
+        <Providers>
+          {children}
+        </Providers>
       </body>
     </html>
   );

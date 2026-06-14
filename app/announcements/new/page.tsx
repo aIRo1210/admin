@@ -8,11 +8,11 @@ import {
   Save, 
   Calendar
 } from 'lucide-react';
-import { createAnnouncement } from '../../../lib/firebase-utils';
+import { useCreateAnnouncement } from '../../../lib/hooks/useAnnouncements';
 
 export default function NewAnnouncementPage() {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  const createMutation = useCreateAnnouncement();
   const [formData, setFormData] = useState({
     title: '',
     body: '',
@@ -22,46 +22,42 @@ export default function NewAnnouncementPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
 
     try {
-      const announcementData = {
+      const scheduledDate = formData.scheduledAt 
+        ? new Date(formData.scheduledAt) 
+        : new Date();
+
+      await createMutation.mutateAsync({
         title: formData.title,
         body: formData.body,
         pinned: formData.pinned,
-        scheduledAt: formData.scheduledAt 
-          ? new Date(formData.scheduledAt) 
-          : new Date(),
-      };
-
-
-      await createAnnouncement(announcementData);
+        scheduled_at: scheduledDate.toISOString(),
+      });
       
       router.push('/announcements');
     } catch (error) {
       console.error('Error creating announcement:', error);
       alert('Failed to create announcement');
-    } finally {
-      setIsLoading(false);
     }
   };
 
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <>
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header className="bg-card shadow-sm border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <Link
                 href="/announcements"
-                className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
+                className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft size={20} />
                 <span>Back to Announcements</span>
               </Link>
-              <h1 className="text-2xl font-bold text-gray-900">Create New Announcement</h1>
+              <h1 className="text-2xl font-bold text-foreground">Create New Announcement</h1>
             </div>
           </div>
         </div>
@@ -70,12 +66,12 @@ export default function NewAnnouncementPage() {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Basic Information */}
-          <div className="bg-white shadow-sm border border-gray-200 rounded-lg p-6">
-            <h2 className="text-lg font-medium text-gray-900 mb-6">Basic Information</h2>
+          <div className="bg-card shadow-sm border border-border rounded-lg p-6">
+            <h2 className="text-lg font-medium text-foreground mb-6">Basic Information</h2>
             
             <div className="space-y-6">
               <div>
-                <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="title" className="block text-sm font-medium text-foreground mb-2">
                   Announcement Title *
                 </label>
                 <input
@@ -84,13 +80,13 @@ export default function NewAnnouncementPage() {
                   required
                   value={formData.title}
                   onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900"
+                  className="w-full px-3 py-2 border border-input rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring text-foreground"
                   placeholder="Enter announcement title"
                 />
               </div>
 
               <div>
-                <label htmlFor="body" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="body" className="block text-sm font-medium text-foreground mb-2">
                   Body *
                 </label>
                 <textarea
@@ -99,7 +95,7 @@ export default function NewAnnouncementPage() {
                   rows={6}
                   value={formData.body}
                   onChange={(e) => setFormData(prev => ({ ...prev, body: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900"
+                  className="w-full px-3 py-2 border border-input rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring text-foreground"
                   placeholder="Enter announcement body..."
                 />
               </div>
@@ -108,8 +104,8 @@ export default function NewAnnouncementPage() {
 
 
           {/* Publishing Settings */}
-          <div className="bg-white shadow-sm border border-gray-200 rounded-lg p-6">
-            <h2 className="text-lg font-medium text-gray-900 mb-6">Publishing Settings</h2>
+          <div className="bg-card shadow-sm border border-border rounded-lg p-6">
+            <h2 className="text-lg font-medium text-foreground mb-6">Publishing Settings</h2>
             
             <div className="space-y-6">
               <div className="flex items-center space-x-3">
@@ -118,15 +114,15 @@ export default function NewAnnouncementPage() {
                   id="pinned"
                   checked={formData.pinned}
                   onChange={(e) => setFormData(prev => ({ ...prev, pinned: e.target.checked }))}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  className="h-4 w-4 text-primary focus:ring-ring border-input rounded"
                 />
-                <label htmlFor="pinned" className="text-sm font-medium text-gray-700">
+                <label htmlFor="pinned" className="text-sm font-medium text-foreground">
                   Pin this announcement
                 </label>
               </div>
 
               <div>
-                <label htmlFor="scheduledAt" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="scheduledAt" className="block text-sm font-medium text-foreground mb-2">
                   Schedule Date *
                 </label>
                 <input
@@ -135,7 +131,7 @@ export default function NewAnnouncementPage() {
                   required
                   value={formData.scheduledAt}
                   onChange={(e) => setFormData(prev => ({ ...prev, scheduledAt: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900"
+                  className="w-full px-3 py-2 border border-input rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring text-foreground"
                 />
               </div>
             </div>
@@ -145,16 +141,16 @@ export default function NewAnnouncementPage() {
           <div className="flex items-center justify-end space-x-4">
             <Link
               href="/announcements"
-              className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              className="px-4 py-2 border border-input rounded-md shadow-sm text-sm font-medium text-foreground bg-card hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
             >
               Cancel
             </Link>
             <button
               type="submit"
-              disabled={isLoading}
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={createMutation.isPending}
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm bg-accent text-primary font-semibold hover:bg-accent/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? (
+              {createMutation.isPending ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                   Creating...
@@ -169,6 +165,6 @@ export default function NewAnnouncementPage() {
           </div>
         </form>
       </main>
-    </div>
+    </>
   );
 }

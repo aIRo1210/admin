@@ -7,14 +7,19 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'YOUR_SUPAB
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // File upload utility for Supabase Storage
-export const uploadToSupabase = async (file: File, bucket: string, path: string): Promise<string> => {
+export const uploadToSupabase = async (
+  file: File,
+  bucket: string,
+  path: string,
+  options?: { contentType?: string; upsert?: boolean }
+): Promise<string> => {
   try {
-    // Upload file to Supabase Storage
     const { data, error } = await supabase.storage
       .from(bucket)
       .upload(path, file, {
         cacheControl: '3600',
-        upsert: false
+        upsert: options?.upsert ?? false,
+        contentType: options?.contentType || file.type || undefined,
       });
 
     if (error) {

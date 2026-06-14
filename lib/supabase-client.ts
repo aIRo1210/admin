@@ -110,7 +110,13 @@ export const createEpisode = async (episodeData: {
   image_url?: string;
   scripture?: string[];
   transcript_url?: string;
-  parts: Array<{ title: string; fileId: string; duration: number }>;
+  parts: Array<{
+    title: string;
+    duration: number;
+    source?: 'supabase' | 'drive';
+    storagePath?: string;
+    fileId?: string;
+  }>;
   chapters?: Array<{ title: string; start: number }>;
 }) => {
   const response = await fetch('/api/episodes', {
@@ -135,7 +141,13 @@ export const updateEpisode = async (id: string, updates: {
   image_url?: string;
   scripture?: string[];
   transcript_url?: string;
-  parts?: Array<{ title: string; fileId: string; duration: number }>;
+  parts?: Array<{
+    title: string;
+    duration: number;
+    source?: 'supabase' | 'drive';
+    storagePath?: string;
+    fileId?: string;
+  }>;
   chapters?: Array<{ title: string; start: number }>;
 }) => {
   const response = await fetch(`/api/episodes/${id}`, {

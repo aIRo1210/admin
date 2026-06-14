@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { getSeriesById } from '../../../../lib/supabase-client';
 import { getEpisodes, deleteEpisode } from '../../../../lib/supabase-client';
+import { EpisodePlayer } from '@/components/episode-player';
+import { EpisodePart, Series } from '@/lib/types';
 
 interface Episode {
   id: string;
@@ -25,7 +27,7 @@ interface Episode {
   published_at: string;
   image_url?: string;
   transcript_url?: string;
-  parts: Array<{ title: string; fileId: string; duration: number }>;
+  parts: EpisodePart[];
   chapters?: Array<{ title: string; start: number }>;
 }
 
@@ -34,7 +36,7 @@ export default function EpisodesPage() {
   const router = useRouter();
   const seriesId = params.seriesId as string;
   
-  const [series, setSeries] = useState<any>(null);
+  const [series, setSeries] = useState<Series | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -80,41 +82,41 @@ export default function EpisodesPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className=" flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading episodes...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading episodes...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <>
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header className="bg-card shadow-sm border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <Link
                 href="/series"
-                className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
+                className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft size={20} />
                 <span>Back to Series</span>
               </Link>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">
+                <h1 className="text-2xl font-bold text-foreground">
                   {series?.title || 'Episodes'}
                 </h1>
                 {series?.description && (
-                  <p className="text-sm text-gray-500 mt-1">{series.description}</p>
+                  <p className="text-sm text-muted-foreground mt-1">{series.description}</p>
                 )}
               </div>
             </div>
             <Link
               href={`/series/${seriesId}/episodes/new`}
-              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 bg-accent text-primary font-semibold rounded-md hover:bg-accent/90 transition-all duration-200"
             >
               <Plus size={16} />
               <span>Add Episode</span>
@@ -131,16 +133,16 @@ export default function EpisodesPage() {
               const totalDuration = episode.parts.reduce((sum, part) => sum + part.duration, 0);
               
               return (
-                <div key={episode.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div key={episode.id} className="bg-card rounded-lg shadow-sm border border-border p-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                          <h3 className="text-lg font-semibold text-foreground mb-2">
                             {episode.title}
                           </h3>
                           {episode.description && (
-                            <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                            <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
                               {episode.description}
                             </p>
                           )}
@@ -158,50 +160,42 @@ export default function EpisodesPage() {
 
                       {/* Metadata */}
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                        <div className="flex items-center text-sm text-gray-500">
+                        <div className="flex items-center text-sm text-muted-foreground">
                           <User size={14} className="mr-2" />
                           <span>{episode.speaker}</span>
                         </div>
-                        <div className="flex items-center text-sm text-gray-500">
+                        <div className="flex items-center text-sm text-muted-foreground">
                           <Calendar size={14} className="mr-2" />
                           <span>{new Date(episode.published_at).toLocaleDateString()}</span>
                         </div>
-                        <div className="flex items-center text-sm text-gray-500">
+                        <div className="flex items-center text-sm text-muted-foreground">
                           <Clock size={14} className="mr-2" />
                           <span>{formatDuration(totalDuration)}</span>
                         </div>
-                        <div className="flex items-center text-sm text-gray-500">
+                        <div className="flex items-center text-sm text-muted-foreground">
                           <Play size={14} className="mr-2" />
                           <span>{episode.parts.length} part{episode.parts.length !== 1 ? 's' : ''}</span>
                         </div>
                       </div>
 
-                      {/* Parts Preview */}
                       {episode.parts.length > 0 && (
                         <div className="mb-4">
-                          <p className="text-xs font-medium text-gray-500 mb-2">PARTS:</p>
-                          <div className="flex flex-wrap gap-2">
-                            {episode.parts.map((part, index) => (
-                              <span
-                                key={index}
-                                className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-gray-700"
-                              >
-                                {part.title || `Part ${index + 1}`} ({formatDuration(part.duration)})
-                              </span>
-                            ))}
-                          </div>
+                          <EpisodePlayer
+                            parts={episode.parts}
+                            episodeTitle={episode.title}
+                          />
                         </div>
                       )}
 
                       {/* Chapters Preview */}
                       {episode.chapters && episode.chapters.length > 0 && (
                         <div className="mb-4">
-                          <p className="text-xs font-medium text-gray-500 mb-2">CHAPTERS:</p>
+                          <p className="text-xs font-medium text-muted-foreground mb-2">CHAPTERS:</p>
                           <div className="flex flex-wrap gap-2">
                             {episode.chapters.map((chapter, index) => (
                               <span
                                 key={index}
-                                className="inline-flex items-center px-2 py-1 rounded text-xs bg-blue-100 text-blue-700"
+                                className="inline-flex items-center px-2 py-1 rounded text-xs bg-primary/10 text-blue-700"
                               >
                                 {chapter.title} ({formatDuration(chapter.start)})
                               </span>
@@ -213,10 +207,10 @@ export default function EpisodesPage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center justify-end space-x-4 mt-4 pt-4 border-t border-gray-200">
+                  <div className="flex items-center justify-end space-x-4 mt-4 pt-4 border-t border-border">
                     <Link
                       href={`/series/${seriesId}/episodes/${episode.id}/edit`}
-                      className="flex items-center text-blue-600 hover:text-blue-800 text-sm"
+                      className="flex items-center text-primary hover:text-primary text-sm"
                     >
                       <Edit size={14} className="mr-1" />
                       <span>Edit</span>
@@ -228,14 +222,14 @@ export default function EpisodesPage() {
           </div>
         ) : (
           <div className="text-center py-12">
-            <Play className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No episodes yet</h3>
-            <p className="text-gray-500 mb-6">
+            <Play className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-foreground mb-2">No episodes yet</h3>
+            <p className="text-muted-foreground mb-6">
               Get started by adding your first episode to this series
             </p>
             <Link
               href={`/series/${seriesId}/episodes/new`}
-              className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+              className="inline-flex items-center space-x-2 px-4 py-2 bg-accent text-primary font-semibold rounded-md hover:bg-accent/90 transition-all duration-200"
             >
               <Plus size={16} />
               <span>Add First Episode</span>
@@ -243,7 +237,7 @@ export default function EpisodesPage() {
           </div>
         )}
       </main>
-    </div>
+    </>
   );
 }
 

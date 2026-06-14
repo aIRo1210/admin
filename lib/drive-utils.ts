@@ -36,9 +36,12 @@ export function convertDriveToStreamUrl(shareUrl: string): string {
   if (!fileId) {
     throw new Error('Invalid Google Drive URL format');
   }
+  return convertDriveFileIdToStreamUrl(fileId);
+}
 
-  // Use the direct download format that works for streaming
-  return `https://drive.google.com/uc?export=download&id=${fileId}`;
+/** Stream URL for playback (range requests / seeking) — matches mobile app */
+export function convertDriveFileIdToStreamUrl(fileId: string): string {
+  return `https://drive.google.com/uc?export=open&id=${fileId}`;
 }
 
 /**

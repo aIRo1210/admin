@@ -1,32 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-
-if (!supabaseUrl || !supabaseServiceRoleKey) {
-  console.error('Missing Supabase environment variables');
-}
-
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false
-  }
-});
+import { apiErrorResponse } from '@/lib/api-error';
+import { getSupabaseAdmin } from '@/lib/supabase-admin';
+import type { SeriesRow } from '@/lib/supabase-rows';
 
 // GET /api/series - Get all series
 export async function GET() {
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('series')
       .select('*')
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
-    
-    // Transform to match Series type
-    const transformed = data.map((s: any) => ({
+
+    const transformed = data.map((s: SeriesRow) => ({
       id: s.id,
       title: s.title,
       description: s.description || '',
@@ -35,10 +22,10 @@ export async function GET() {
       tags: s.tags || [],
       createdAt: new Date(s.created_at),
     }));
-    
+
     return NextResponse.json(transformed);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 
@@ -46,7 +33,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from('series')
       .insert({
         title: body.title,
@@ -57,9 +44,9 @@ export async function POST(request: NextRequest) {
       })
       .select()
       .single();
-    
+
     if (error) throw error;
-    
+
     return NextResponse.json({
       id: data.id,
       title: data.title,
@@ -69,8 +56,7 @@ export async function POST(request: NextRequest) {
       tags: data.tags || [],
       createdAt: new Date(data.created_at),
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
-

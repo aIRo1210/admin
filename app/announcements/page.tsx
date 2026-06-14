@@ -1,6 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { 
   Megaphone, 
   Plus, 
@@ -10,29 +9,27 @@ import {
   EyeOff,
   Calendar,
   User,
-  ArrowLeft
+  ArrowLeft,
+  RefreshCw
 } from 'lucide-react';
 import Link from 'next/link';
-import { getAnnouncements, deleteAnnouncement, onAnnouncementsChange } from '../../lib/firebase-utils';
-import { Announcement } from '../../lib/types';
+import { useAnnouncements, useDeleteAnnouncement } from '@/lib/hooks/useAnnouncements';
+import { PageHeader } from '@/components/page-header';
+import { LoadingScreen } from '@/components/loading-screen';
+import { Button } from '@/components/ui/button';
 
 export default function AnnouncementsPage() {
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: announcements = [], isLoading, refetch, isRefetching } = useAnnouncements();
+  const deleteMutation = useDeleteAnnouncement();
 
-  useEffect(() => {
-    const unsubscribe = onAnnouncementsChange((announcementsData) => {
-      setAnnouncements(announcementsData);
-      setIsLoading(false);
-    });
-
-    return unsubscribe;
-  }, []);
+  const handleRefresh = () => {
+    refetch();
+  };
 
   const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this announcement?')) {
       try {
-        await deleteAnnouncement(id);
+        await deleteMutation.mutateAsync(id);
       } catch (error) {
         console.error('Error deleting announcement:', error);
         alert('Failed to delete announcement');
@@ -51,61 +48,48 @@ export default function AnnouncementsPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading announcements...</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen message="Loading announcements..." />;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <Link
-                href="/"
-                className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
-              >
-                <ArrowLeft size={20} />
-                <span>Back to Dashboard</span>
+    <>
+      <PageHeader
+        title="Announcements"
+        description="Manage church announcements"
+        icon={Megaphone}
+        action={
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleRefresh} disabled={isRefetching}>
+              <RefreshCw size={16} className={isRefetching ? 'animate-spin' : ''} />
+              Refresh
+            </Button>
+            <Button variant="gold" asChild>
+              <Link href="/announcements/new">
+                <Plus size={16} />
+                New Announcement
               </Link>
-              <h1 className="text-2xl font-bold text-gray-900">Announcements</h1>
-            </div>
-            <Link
-              href="/announcements/new"
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              <Plus size={16} className="mr-2" />
-              New Announcement
-            </Link>
+            </Button>
           </div>
-        </div>
-      </header>
+        }
+      />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Stats */}
         <div className="mb-8">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="bg-card rounded-lg shadow-sm border border-border p-6">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
-                  <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <Megaphone className="w-5 h-5 text-blue-600" />
+                  <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                    <Megaphone className="w-5 h-5 text-primary" />
                   </div>
                 </div>
                 <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Total</p>
-                  <p className="text-2xl font-semibold text-gray-900">{announcements.length}</p>
+                  <p className="text-sm font-medium text-muted-foreground">Total</p>
+                  <p className="text-2xl font-semibold text-foreground">{announcements.length}</p>
                 </div>
               </div>
             </div>
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="bg-card rounded-lg shadow-sm border border-border p-6">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
                   <div className="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center">
@@ -113,14 +97,14 @@ export default function AnnouncementsPage() {
                   </div>
                 </div>
                 <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Pinned</p>
-                  <p className="text-2xl font-semibold text-gray-900">
+                  <p className="text-sm font-medium text-muted-foreground">Pinned</p>
+                  <p className="text-2xl font-semibold text-foreground">
                     {announcements.filter(a => a.pinned).length}
                   </p>
                 </div>
               </div>
             </div>
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="bg-card rounded-lg shadow-sm border border-border p-6">
               <div className="flex items-center">
                 <div className="flex-shrink-0">
                   <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -128,8 +112,8 @@ export default function AnnouncementsPage() {
                   </div>
                 </div>
                 <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">This Month</p>
-                  <p className="text-2xl font-semibold text-gray-900">
+                  <p className="text-sm font-medium text-muted-foreground">This Month</p>
+                  <p className="text-2xl font-semibold text-foreground">
                     {announcements.filter(a => {
                       const monthAgo = new Date();
                       monthAgo.setMonth(monthAgo.getMonth() - 1);
@@ -143,19 +127,19 @@ export default function AnnouncementsPage() {
         </div>
 
         {/* Announcements List */}
-        <div className="bg-white shadow-sm border border-gray-200 rounded-lg">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h2 className="text-lg font-medium text-gray-900">All Announcements</h2>
+        <div className="bg-card shadow-sm border border-border rounded-lg">
+          <div className="px-6 py-4 border-b border-border">
+            <h2 className="text-lg font-medium text-foreground">All Announcements</h2>
           </div>
           
           {announcements.length === 0 ? (
             <div className="text-center py-12">
-              <Megaphone className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No announcements yet</h3>
-              <p className="text-gray-500 mb-6">Get started by creating your first announcement.</p>
+              <Megaphone className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-foreground mb-2">No announcements yet</h3>
+              <p className="text-muted-foreground mb-6">Get started by creating your first announcement.</p>
               <Link
                 href="/announcements/new"
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700"
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm bg-accent text-primary font-semibold hover:bg-accent/90"
               >
                 <Plus size={16} className="mr-2" />
                 Create Announcement
@@ -164,11 +148,11 @@ export default function AnnouncementsPage() {
           ) : (
             <div className="divide-y divide-gray-200">
               {announcements.map((announcement) => (
-                <div key={announcement.id} className="px-6 py-4 hover:bg-gray-50">
+                <div key={announcement.id} className="px-6 py-4 hover:bg-muted/50">
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center space-x-3">
-                        <h3 className="text-lg font-medium text-gray-900 truncate">
+                        <h3 className="text-lg font-medium text-foreground truncate">
                           {announcement.title}
                         </h3>
                         {announcement.pinned && (
@@ -177,31 +161,26 @@ export default function AnnouncementsPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-sm text-gray-600 line-clamp-2">
+                      <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
                         {announcement.body}
                       </p>
-                      <div className="mt-2 flex items-center space-x-4 text-sm text-gray-500">
+                      <div className="mt-2 flex items-center space-x-4 text-sm text-muted-foreground">
                         <div className="flex items-center">
                           <Calendar size={14} className="mr-1" />
                           {formatDate(announcement.scheduledAt)}
                         </div>
-                        {announcement.pinned && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                            Pinned
-                          </span>
-                        )}
                       </div>
                     </div>
                     <div className="flex items-center space-x-2 ml-4">
                       <Link
                         href={`/announcements/${announcement.id}/edit`}
-                        className="inline-flex items-center p-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                        className="inline-flex items-center p-2 border border-input rounded-md shadow-sm text-sm font-medium text-foreground bg-card hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                       >
                         <Edit size={16} />
                       </Link>
                       <button
                         onClick={() => handleDelete(announcement.id)}
-                        className="inline-flex items-center p-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                        className="inline-flex items-center p-2 border border-input rounded-md shadow-sm text-sm font-medium text-foreground bg-card hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -212,7 +191,6 @@ export default function AnnouncementsPage() {
             </div>
           )}
         </div>
-      </main>
-    </div>
+    </>
   );
 }

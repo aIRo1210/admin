@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Eye, EyeOff, Church, User, Mail, Lock, Building } from 'lucide-react';
+import { Eye, EyeOff, Church, User, Mail, Lock, Building, KeyRound } from 'lucide-react';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from '../../lib/firebase';
+import { auth } from '@/lib/firebase';
+import { Button } from '@/components/ui/button';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -18,7 +18,8 @@ export default function SignupPage() {
     email: '',
     password: '',
     confirmPassword: '',
-    churchName: ''
+    churchName: '',
+    signupCode: '',
   });
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -49,6 +50,10 @@ export default function SignupPage() {
       newErrors.push('Church name is required');
     }
 
+    if (!formData.signupCode.trim()) {
+      newErrors.push('Admin signup code is required');
+    }
+
     setErrors(newErrors);
     return newErrors.length === 0;
   };
@@ -64,7 +69,19 @@ export default function SignupPage() {
     setErrors([]);
 
     try {
-      // Create the user account
+      const verifyRes = await fetch('/api/auth/signup/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ signupCode: formData.signupCode.trim() }),
+      });
+
+      if (!verifyRes.ok) {
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        setErrors([verifyData.error || 'Invalid signup code']);
+        setIsLoading(false);
+        return;
+      }
+
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         formData.email,
@@ -73,38 +90,45 @@ export default function SignupPage() {
 
       const user = userCredential.user;
 
-      // Update the user's display name
       await updateProfile(user, {
         displayName: formData.displayName
       });
 
-      // Create the user document in Firestore with admin role
-      await setDoc(doc(db, 'users', user.uid), {
-        uid: user.uid,
-        displayName: formData.displayName,
-        email: formData.email,
-        role: 'admin', // Automatically assign admin role
-        churchName: formData.churchName,
-        createdAt: serverTimestamp(),
-        lastLoginAt: serverTimestamp(),
-        isActive: true
+      const profileRes = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          signupCode: formData.signupCode.trim(),
+          firebase_uid: user.uid,
+          name: formData.displayName,
+          email: formData.email,
+        }),
       });
 
-      // Redirect to dashboard
-      router.push('/');
-    } catch (error: any) {
-      console.error('Signup error:', error);
-      
-      let errorMessage = 'Failed to create account. Please try again.';
-      
-      if (error.code === 'auth/email-already-in-use') {
-        errorMessage = 'An account with this email already exists.';
-      } else if (error.code === 'auth/weak-password') {
-        errorMessage = 'Password is too weak. Please choose a stronger password.';
-      } else if (error.code === 'auth/invalid-email') {
-        errorMessage = 'Please enter a valid email address.';
+      if (!profileRes.ok) {
+        const profileData = await profileRes.json().catch(() => ({}));
+        throw new Error(profileData.error || 'Failed to create admin profile');
       }
-      
+
+      router.push('/');
+    } catch (error: unknown) {
+      console.error('Signup error:', error);
+
+      let errorMessage = 'Failed to create account. Please try again.';
+
+      if (error instanceof Error && error.message && !error.message.includes('auth/')) {
+        errorMessage = error.message;
+      } else if (error && typeof error === 'object' && 'code' in error) {
+        const code = (error as { code: string }).code;
+        if (code === 'auth/email-already-in-use') {
+          errorMessage = 'An account with this email already exists.';
+        } else if (code === 'auth/weak-password') {
+          errorMessage = 'Password is too weak. Please choose a stronger password.';
+        } else if (code === 'auth/invalid-email') {
+          errorMessage = 'Please enter a valid email address.';
+        }
+      }
+
       setErrors([errorMessage]);
     } finally {
       setIsLoading(false);
@@ -112,32 +136,58 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
-          <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center">
-            <Church className="w-8 h-8 text-white" />
+          <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center">
+            <Church className="w-8 h-8 text-primary" />
           </div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+        <h2 className="mt-6 text-center text-3xl font-extrabold text-foreground">
           Create Admin Account
         </h2>
-        <p className="mt-2 text-center text-sm text-gray-600">
-          Set up a new administrator account for your church
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          Set up a new administrator account with your invite code
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+        <div className="bg-card py-8 px-4 shadow sm:rounded-lg sm:px-10">
           <form className="space-y-6" onSubmit={handleSubmit}>
+            {/* Admin signup code */}
+            <div>
+              <label htmlFor="signupCode" className="block text-sm font-medium text-foreground">
+                Admin signup code
+              </label>
+              <div className="mt-1 relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <KeyRound className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <input
+                  id="signupCode"
+                  name="signupCode"
+                  type="password"
+                  autoComplete="off"
+                  required
+                  value={formData.signupCode}
+                  onChange={(e) => setFormData(prev => ({ ...prev, signupCode: e.target.value }))}
+                  className="appearance-none block w-full pl-10 pr-3 py-2 border border-input rounded-md placeholder-gray-400 focus:outline-none focus:ring-ring focus:border-ring sm:text-sm text-foreground"
+                  placeholder="Enter your invite code"
+                />
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Provided by your church tech team. Not the same as your login password.
+              </p>
+            </div>
+
             {/* Display Name */}
             <div>
-              <label htmlFor="displayName" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="displayName" className="block text-sm font-medium text-foreground">
                 Full Name
               </label>
               <div className="mt-1 relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-gray-400" />
+                  <User className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <input
                   id="displayName"
@@ -146,7 +196,7 @@ export default function SignupPage() {
                   required
                   value={formData.displayName}
                   onChange={(e) => setFormData(prev => ({ ...prev, displayName: e.target.value }))}
-                  className="appearance-none block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+                  className="appearance-none block w-full pl-10 pr-3 py-2 border border-input rounded-md placeholder-gray-400 focus:outline-none focus:ring-ring focus:border-ring sm:text-sm text-foreground"
                   placeholder="Enter your full name"
                 />
               </div>
@@ -154,12 +204,12 @@ export default function SignupPage() {
 
             {/* Church Name */}
             <div>
-              <label htmlFor="churchName" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="churchName" className="block text-sm font-medium text-foreground">
                 Church Name
               </label>
               <div className="mt-1 relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Building className="h-5 w-5 text-gray-400" />
+                  <Building className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <input
                   id="churchName"
@@ -168,7 +218,7 @@ export default function SignupPage() {
                   required
                   value={formData.churchName}
                   onChange={(e) => setFormData(prev => ({ ...prev, churchName: e.target.value }))}
-                  className="appearance-none block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+                  className="appearance-none block w-full pl-10 pr-3 py-2 border border-input rounded-md placeholder-gray-400 focus:outline-none focus:ring-ring focus:border-ring sm:text-sm text-foreground"
                   placeholder="Enter your church name"
                 />
               </div>
@@ -176,12 +226,12 @@ export default function SignupPage() {
 
             {/* Email */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="email" className="block text-sm font-medium text-foreground">
                 Email address
               </label>
               <div className="mt-1 relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-400" />
+                  <Mail className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <input
                   id="email"
@@ -191,7 +241,7 @@ export default function SignupPage() {
                   required
                   value={formData.email}
                   onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                  className="appearance-none block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+                  className="appearance-none block w-full pl-10 pr-3 py-2 border border-input rounded-md placeholder-gray-400 focus:outline-none focus:ring-ring focus:border-ring sm:text-sm text-foreground"
                   placeholder="Enter your email"
                 />
               </div>
@@ -199,12 +249,12 @@ export default function SignupPage() {
 
             {/* Password */}
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="password" className="block text-sm font-medium text-foreground">
                 Password
               </label>
               <div className="mt-1 relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
+                  <Lock className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <input
                   id="password"
@@ -214,7 +264,7 @@ export default function SignupPage() {
                   required
                   value={formData.password}
                   onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                  className="appearance-none block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+                  className="appearance-none block w-full pl-10 pr-10 py-2 border border-input rounded-md placeholder-gray-400 focus:outline-none focus:ring-ring focus:border-ring sm:text-sm text-foreground"
                   placeholder="Create a password"
                 />
                 <button
@@ -223,9 +273,9 @@ export default function SignupPage() {
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-400" />
+                    <EyeOff className="h-5 w-5 text-muted-foreground" />
                   ) : (
-                    <Eye className="h-5 w-5 text-gray-400" />
+                    <Eye className="h-5 w-5 text-muted-foreground" />
                   )}
                 </button>
               </div>
@@ -233,12 +283,12 @@ export default function SignupPage() {
 
             {/* Confirm Password */}
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-foreground">
                 Confirm Password
               </label>
               <div className="mt-1 relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
+                  <Lock className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <input
                   id="confirmPassword"
@@ -248,7 +298,7 @@ export default function SignupPage() {
                   required
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                  className="appearance-none block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+                  className="appearance-none block w-full pl-10 pr-10 py-2 border border-input rounded-md placeholder-gray-400 focus:outline-none focus:ring-ring focus:border-ring sm:text-sm text-foreground"
                   placeholder="Confirm your password"
                 />
                 <button
@@ -257,9 +307,9 @@ export default function SignupPage() {
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 >
                   {showConfirmPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-400" />
+                    <EyeOff className="h-5 w-5 text-muted-foreground" />
                   ) : (
-                    <Eye className="h-5 w-5 text-gray-400" />
+                    <Eye className="h-5 w-5 text-muted-foreground" />
                   )}
                 </button>
               </div>
@@ -287,37 +337,26 @@ export default function SignupPage() {
 
             {/* Submit Button */}
             <div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Creating Account...
-                  </>
-                ) : (
-                  'Create Admin Account'
-                )}
-              </button>
+              <Button type="submit" variant="gold" className="w-full" disabled={isLoading}>
+                {isLoading ? 'Creating account...' : 'Create Account'}
+              </Button>
             </div>
           </form>
 
           <div className="mt-6">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300" />
+                <div className="w-full border-t border-input" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Already have an account?</span>
+                <span className="px-2 bg-card text-muted-foreground">Already have an account?</span>
               </div>
             </div>
 
             <div className="mt-6 text-center">
               <Link
                 href="/login"
-                className="font-medium text-blue-600 hover:text-blue-500"
+                className="font-medium text-primary hover:text-blue-500"
               >
                 Sign in to your account
               </Link>
@@ -325,7 +364,7 @@ export default function SignupPage() {
           </div>
 
           <div className="mt-6 text-center">
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               By creating an account, you agree to use this tool responsibly and only for church administration purposes.
             </p>
           </div>

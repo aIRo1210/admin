@@ -92,20 +92,20 @@ export default function NewSeriesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <>
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header className="bg-card shadow-sm border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <Link
                 href="/series"
-                className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
+                className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft size={20} />
                 <span>Back to Series</span>
               </Link>
-              <h1 className="text-2xl font-bold text-gray-900">Create New Series</h1>
+              <h1 className="text-2xl font-bold text-foreground">Create New Series</h1>
             </div>
           </div>
         </div>
@@ -114,12 +114,12 @@ export default function NewSeriesPage() {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Basic Information */}
-          <div className="bg-white shadow-sm border border-gray-200 rounded-lg p-6">
-            <h2 className="text-lg font-medium text-gray-900 mb-6">Series Information</h2>
+          <div className="bg-card shadow-sm border border-border rounded-lg p-6">
+            <h2 className="text-lg font-medium text-foreground mb-6">Series Information</h2>
             
             <div className="space-y-6">
               <div>
-                <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="title" className="block text-sm font-medium text-foreground mb-2">
                   Series Title *
                 </label>
                 <input
@@ -128,13 +128,13 @@ export default function NewSeriesPage() {
                   required
                   value={formData.title}
                   onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900"
+                  className="w-full px-3 py-2 border border-input rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring text-foreground"
                   placeholder="Enter series title"
                 />
               </div>
 
               <div>
-                <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="description" className="block text-sm font-medium text-foreground mb-2">
                   Description *
                 </label>
                 <textarea
@@ -143,20 +143,20 @@ export default function NewSeriesPage() {
                   rows={4}
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900"
+                  className="w-full px-3 py-2 border border-input rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring text-foreground"
                   placeholder="Enter series description..."
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   Scripture References
                 </label>
                 <div className="space-y-3">
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <BookOpen className="h-5 w-5 text-gray-400" />
+                        <BookOpen className="h-5 w-5 text-muted-foreground" />
                       </div>
                       <input
                         type="text"
@@ -168,14 +168,14 @@ export default function NewSeriesPage() {
                             handleAddScripture();
                           }
                         }}
-                        className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900"
+                        className="w-full pl-10 pr-3 py-2 border border-input rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring text-foreground"
                         placeholder="e.g., John 3:16"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleAddScripture}
-                      className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                      className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm bg-accent text-primary font-semibold hover:bg-accent/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     >
                       <Plus size={16} />
                     </button>
@@ -184,10 +184,10 @@ export default function NewSeriesPage() {
                   {formData.scriptures.length > 0 && (
                     <div className="space-y-2">
                       {formData.scriptures.map((scripture, index) => (
-                        <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
+                        <div key={index} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
                           <div className="flex items-center space-x-2">
-                            <BookOpen className="h-4 w-4 text-gray-400" />
-                            <span className="text-sm text-gray-900">{scripture}</span>
+                            <BookOpen className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-sm text-foreground">{scripture}</span>
                           </div>
                           <button
                             type="button"
@@ -201,44 +201,44 @@ export default function NewSeriesPage() {
                     </div>
                   )}
                 </div>
-                <p className="mt-1 text-sm text-gray-500">Add multiple scripture references for this series (shown as thumbnail text)</p>
+                <p className="mt-1 text-sm text-muted-foreground">Add multiple scripture references for this series (shown as thumbnail text)</p>
               </div>
 
               <div>
-                <label htmlFor="tags" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="tags" className="block text-sm font-medium text-foreground mb-2">
                   Tags
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Tag className="h-5 w-5 text-gray-400" />
+                    <Tag className="h-5 w-5 text-muted-foreground" />
                   </div>
                   <input
                     type="text"
                     id="tags"
                     value={formData.tags}
                     onChange={(e) => setFormData(prev => ({ ...prev, tags: e.target.value }))}
-                    className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900"
+                    className="w-full pl-10 pr-3 py-2 border border-input rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring text-foreground"
                     placeholder="Enter tags separated by commas (e.g., faith, hope, love)"
                   />
                 </div>
-                <p className="mt-1 text-sm text-gray-500">Separate multiple tags with commas</p>
+                <p className="mt-1 text-sm text-muted-foreground">Separate multiple tags with commas</p>
               </div>
             </div>
           </div>
 
           {/* Image Upload */}
-          <div className="bg-white shadow-sm border border-gray-200 rounded-lg p-6">
-            <h2 className="text-lg font-medium text-gray-900 mb-6">Series Image (Optional)</h2>
+          <div className="bg-card shadow-sm border border-border rounded-lg p-6">
+            <h2 className="text-lg font-medium text-foreground mb-6">Series Image (Optional)</h2>
             
             <div className="space-y-4">
               <div className="flex items-center justify-center w-full">
-                <label htmlFor="image" className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                <label htmlFor="image" className="flex flex-col items-center justify-center w-full h-32 border-2 border-input border-dashed rounded-lg cursor-pointer bg-muted/30 hover:bg-muted/50">
                   <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                    <ImageIcon className="w-8 h-8 mb-4 text-gray-500" />
-                    <p className="mb-2 text-sm text-gray-500">
+                    <ImageIcon className="w-8 h-8 mb-4 text-muted-foreground" />
+                    <p className="mb-2 text-sm text-muted-foreground">
                       <span className="font-semibold">Click to upload</span> or drag and drop
                     </p>
-                    <p className="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+                    <p className="text-xs text-muted-foreground">PNG, JPG, GIF up to 10MB</p>
                   </div>
                   <input
                     id="image"
@@ -251,15 +251,15 @@ export default function NewSeriesPage() {
               </div>
               
               {formData.imageFile && (
-                <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                <div className="flex items-center space-x-3 p-3 bg-muted/50 rounded-lg">
                   <img
                     src={URL.createObjectURL(formData.imageFile)}
                     alt="Preview"
                     className="w-16 h-16 object-cover rounded-lg"
                   />
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900">{formData.imageFile.name}</p>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm font-medium text-foreground">{formData.imageFile.name}</p>
+                    <p className="text-sm text-muted-foreground">
                       {(formData.imageFile.size / 1024 / 1024).toFixed(2)} MB
                     </p>
                   </div>
@@ -279,14 +279,14 @@ export default function NewSeriesPage() {
           <div className="flex justify-end space-x-4">
             <Link
               href="/series"
-              className="px-6 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              className="px-6 py-2 border border-input rounded-md shadow-sm text-sm font-medium text-foreground bg-card hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={isLoading}
-              className="flex items-center space-x-2 px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center space-x-2 px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium bg-accent text-primary font-semibold hover:bg-accent/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <>
@@ -303,7 +303,7 @@ export default function NewSeriesPage() {
           </div>
         </form>
       </main>
-    </div>
+    </>
   );
 }
 
